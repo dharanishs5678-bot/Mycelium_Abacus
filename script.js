@@ -601,11 +601,19 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillStyle = '#34d399';
             ctx.font = 'bold 20px system-ui, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(`Level ${currentLevel} Complete!`, x + width / 2, y + height / 2 - 10);
+            ctx.fillText(
+                currentLevel === levels.length
+                    ? 'VICTORY! All Target Sums Balanced!'
+                    : `Level ${currentLevel} Complete!`,
+                x + width / 2,
+                y + height / 2 - 12
+            );
             ctx.fillStyle = '#d1fae5';
             ctx.font = '13px system-ui, sans-serif';
             ctx.fillText(
-                currentLevel < levels.length ? 'Press N for Level 2  |  R to Replay' : 'All Levels Complete! Press R to Replay',
+                currentLevel < levels.length
+                    ? 'Press N for Level 2  |  R to Replay'
+                    : `Final Score: ${score}  |  Press R to Play Again`,
                 x + width / 2,
                 y + height / 2 + 16
             );
