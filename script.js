@@ -70,6 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let time = 0;
+    let hoveredBead = null;
+    let draggedBead = null;
+    let dragStartX = 0;
+    let beadStartX = 0;
+    let hasDragged = false;
 
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
@@ -267,6 +272,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 ctx.beginPath();
                 ctx.arc(bead.x - 4, bead.y - 4, 3.5, 0, Math.PI * 2);
                 ctx.fill();
+
+                // Hover / drag ring
+                if (bead === hoveredBead || bead === draggedBead) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(bead.x, bead.y, beadRadius + 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
             }
             // Rod counter badge
             const rodCount = rod.beads.filter((b) => b.active).length;
@@ -303,29 +317,81 @@ document.addEventListener('DOMContentLoaded', () => {
     function updateBeads() {
         for (const rod of abacus.rods) {
             for (const bead of rod.beads) {
-                bead.x += (bead.targetX - bead.x) * 0.2;
+                if (bead !== draggedBead) {
+                    bead.x += (bead.targetX - bead.x) * 0.2;
+                }
             }
         }
     }
 
-    canvas.addEventListener('click', (event) => {
+    function getCanvasCoords(event) {
         const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-        const clickX = (event.clientX - rect.left) * scaleX;
-        const clickY = (event.clientY - rect.top) * scaleY;
+        return {
+            x: (event.clientX - rect.left) * (canvas.width / rect.width),
+            y: (event.clientY - rect.top) * (canvas.height / rect.height)
+        };
+    }
 
+    function findBeadAt(x, y) {
         for (const rod of abacus.rods) {
             for (const bead of rod.beads) {
-                const dx = clickX - bead.x;
-                const dy = clickY - bead.y;
-                if (Math.hypot(dx, dy) <= abacus.beadRadius + 3) {
-                    bead.active = !bead.active;
-                    bead.targetX = bead.active ? bead.activeX : bead.restX;
-                    return;
+                if (Math.hypot(x - bead.x, y - bead.y) <= abacus.beadRadius + 4) {
+                    return bead;
                 }
             }
         }
+        return null;
+    }
+
+    canvas.addEventListener('mousedown', (event) => {
+        const { x, y } = getCanvasCoords(event);
+        const bead = findBeadAt(x, y);
+        if (bead) {
+            draggedBead = bead;
+            dragStartX = x;
+            beadStartX = bead.x;
+            hasDragged = false;
+            canvas.style.cursor = 'grabbing';
+        }
+    });
+
+    canvas.addEventListener('mousemove', (event) => {
+        const { x, y } = getCanvasCoords(event);
+
+        if (draggedBead) {
+            const dx = x - dragStartX;
+            if (Math.abs(dx) > 4) {
+                hasDragged = true;
+            }
+            const minX = Math.min(draggedBead.restX, draggedBead.activeX);
+            const maxX = Math.max(draggedBead.restX, draggedBead.activeX);
+            draggedBead.x = Math.max(minX, Math.min(maxX, beadStartX + dx));
+            return;
+        }
+
+        hoveredBead = findBeadAt(x, y);
+        canvas.style.cursor = hoveredBead ? 'grab' : 'default';
+    });
+
+    function releaseBead() {
+        if (!draggedBead) return;
+
+        if (hasDragged) {
+            const midX = (draggedBead.restX + draggedBead.activeX) / 2;
+            draggedBead.active = draggedBead.x >= midX;
+        } else {
+            draggedBead.active = !draggedBead.active;
+        }
+
+        draggedBead.targetX = draggedBead.active ? draggedBead.activeX : draggedBead.restX;
+        draggedBead = null;
+        canvas.style.cursor = hoveredBead ? 'grab' : 'default';
+    }
+
+    canvas.addEventListener('mouseup', releaseBead);
+    canvas.addEventListener('mouseleave', () => {
+        hoveredBead = null;
+        releaseBead();
     });
 
     function update() {
