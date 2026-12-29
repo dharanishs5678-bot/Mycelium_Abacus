@@ -114,6 +114,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let isLedgeLocked = false;
     let lastTimestamp = performance.now();
 
+    // Score system
+    let score = 0;
+    let awardedColumns = Array(abacus.beadsPerRod).fill(false);
+    let levelBonusAwarded = false;
+
     // Periodic EMP pulse obstacle
     const EMP_INTERVAL = 9;
     function getEmpInterval() {
@@ -576,6 +581,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.textAlign = 'center';
         ctx.fillText(`Level ${currentLevel}: ${levelCfg.title}`, x + width / 2, 24);
 
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Score: ${score}`, canvas.width - 20, 24);
+
         // Locked overlay when timer expires
         if (isLedgeLocked) {
             ctx.fillStyle = 'rgba(127, 29, 29, 0.32)';
@@ -815,9 +825,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (key === 'r' || key === 'R') {
             ledgeTimer = LEDGE_DURATION;
             isLedgeLocked = false;
-            empCooldown = EMP_INTERVAL;
+            empCooldown = getEmpInterval();
             empWave.active = false;
             lastUsedBead = null;
+            awardedColumns.fill(false);
+            levelBonusAwarded = false;
             for (const rod of abacus.rods) {
                 for (const bead of rod.beads) {
                     bead.active = false;
@@ -878,6 +890,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (!isLedgeLocked) {
             const validation = validatePuzzle(getColumnSums());
+            validation.columnStates.forEach((state, idx) => {
+                if (state === 'match' && !awardedColumns[idx]) {
+                    awardedColumns[idx] = true;
+                    score += 100;
+                }
+            });
+
+            if (validation.isSolved && !levelBonusAwarded) {
+                levelBonusAwarded = true;
+                score += 500 + Math.ceil(ledgeTimer) * 10;
+            }
+
             if (!validation.isSolved) {
                 ledgeTimer = Math.max(0, ledgeTimer - dt);
                 if (ledgeTimer === 0) {
