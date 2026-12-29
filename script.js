@@ -37,20 +37,26 @@ document.addEventListener('DOMContentLoaded', () => {
         rods: []
     };
 
-    // Initialize hyphae rods and spore beads
+    // Initialize hyphae rods and colourful spore bead counters
     const rodSpacing = (abacus.height - abacus.paddingY * 2) / (abacus.rodCount - 1);
-    const beadColors = ['#2dd4bf', '#34d399', '#a78bfa', '#38bdf8', '#f472b6'];
+    const beadPalette = ['#f43f5e', '#fb923c', '#facc15', '#34d399', '#38bdf8', '#a78bfa', '#f472b6'];
 
     for (let r = 0; r < abacus.rodCount; r++) {
         const rodY = abacus.y + abacus.paddingY + r * rodSpacing;
         const startX = abacus.x + abacus.paddingX + abacus.beadRadius + 6;
+        const stepX = abacus.beadRadius * 2 + 6;
         const beads = [];
 
         for (let b = 0; b < abacus.beadsPerRod; b++) {
+            const restX = startX + b * stepX;
+            const activeX = abacus.x + abacus.width - abacus.paddingX - abacus.beadRadius - 42 - (abacus.beadsPerRod - 1 - b) * stepX;
             beads.push({
-                x: startX + b * (abacus.beadRadius * 2 + 6),
+                x: restX,
+                targetX: restX,
+                restX,
+                activeX,
                 y: rodY,
-                color: beadColors[r % beadColors.length],
+                color: beadPalette[(r + b) % beadPalette.length],
                 active: false
             });
         }
@@ -58,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
         abacus.rods.push({
             y: rodY,
             x1: abacus.x + 18,
-            x2: abacus.x + abacus.width - 18,
+            x2: abacus.x + abacus.width - 54,
             beads
         });
     }
@@ -262,13 +268,69 @@ document.addEventListener('DOMContentLoaded', () => {
                 ctx.arc(bead.x - 4, bead.y - 4, 3.5, 0, Math.PI * 2);
                 ctx.fill();
             }
+            // Rod counter badge
+            const rodCount = rod.beads.filter((b) => b.active).length;
+            const badgeX = abacus.x + abacus.width - 30;
+            ctx.fillStyle = rodCount > 0 ? 'rgba(45, 212, 191, 0.2)' : 'rgba(255, 255, 255, 0.06)';
+            ctx.strokeStyle = rodCount > 0 ? '#2dd4bf' : 'rgba(255, 255, 255, 0.18)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(badgeX, rod.y, 13, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = rodCount > 0 ? '#5eead4' : '#9ca3af';
+            ctx.font = 'bold 13px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(String(rodCount), badgeX, rod.y + 1);
         }
+
+        // Total counter at bottom of abacus frame
+        const totalCount = rods.reduce(
+            (sum, rod) => sum + rod.beads.filter((b) => b.active).length,
+            0
+        );
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Total Spores: ${totalCount}`, x + width / 2, y + height - 16);
 
         ctx.restore();
     }
 
+    function updateBeads() {
+        for (const rod of abacus.rods) {
+            for (const bead of rod.beads) {
+                bead.x += (bead.targetX - bead.x) * 0.2;
+            }
+        }
+    }
+
+    canvas.addEventListener('click', (event) => {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        const clickX = (event.clientX - rect.left) * scaleX;
+        const clickY = (event.clientY - rect.top) * scaleY;
+
+        for (const rod of abacus.rods) {
+            for (const bead of rod.beads) {
+                const dx = clickX - bead.x;
+                const dy = clickY - bead.y;
+                if (Math.hypot(dx, dy) <= abacus.beadRadius + 3) {
+                    bead.active = !bead.active;
+                    bead.targetX = bead.active ? bead.activeX : bead.restX;
+                    return;
+                }
+            }
+        }
+    });
+
     function update() {
         updateSpores();
+        updateBeads();
     }
 
     function render() {
