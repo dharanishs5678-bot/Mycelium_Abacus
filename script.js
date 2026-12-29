@@ -586,12 +586,20 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.textAlign = 'right';
         ctx.fillText(`Score: ${score}`, canvas.width - 20, 24);
 
-        // Locked overlay when timer expires
+        // Locked overlay when timer expires (Lose Condition)
         if (isLedgeLocked) {
-            ctx.fillStyle = 'rgba(127, 29, 29, 0.32)';
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.55)';
             ctx.beginPath();
             ctx.roundRect(x, y, width, height, 16);
             ctx.fill();
+
+            ctx.fillStyle = '#fca5a5';
+            ctx.font = 'bold 20px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('FAILURE! Ledger Locked — Time Expired', x + width / 2, y + height / 2 - 12);
+            ctx.fillStyle = '#fee2e2';
+            ctx.font = '13px system-ui, sans-serif';
+            ctx.fillText(`Final Score: ${score}  |  Press R to Retry`, x + width / 2, y + height / 2 + 16);
         } else if (validation.isSolved) {
             ctx.fillStyle = 'rgba(6, 78, 59, 0.45)';
             ctx.beginPath();
