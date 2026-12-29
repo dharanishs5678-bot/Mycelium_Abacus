@@ -23,6 +23,46 @@ document.addEventListener('DOMContentLoaded', () => {
         { x: 730, y: 444, scale: 0.6, capColor: '#14b8a6', glowColor: 'rgba(94, 234, 212, 0.22)' }
     ];
 
+    // Hyphae-network abacus structure
+    const abacus = {
+        x: 160,
+        y: 85,
+        width: 480,
+        height: 290,
+        paddingX: 36,
+        paddingY: 42,
+        rodCount: 5,
+        beadsPerRod: 5,
+        beadRadius: 14,
+        rods: []
+    };
+
+    // Initialize hyphae rods and spore beads
+    const rodSpacing = (abacus.height - abacus.paddingY * 2) / (abacus.rodCount - 1);
+    const beadColors = ['#2dd4bf', '#34d399', '#a78bfa', '#38bdf8', '#f472b6'];
+
+    for (let r = 0; r < abacus.rodCount; r++) {
+        const rodY = abacus.y + abacus.paddingY + r * rodSpacing;
+        const startX = abacus.x + abacus.paddingX + abacus.beadRadius + 6;
+        const beads = [];
+
+        for (let b = 0; b < abacus.beadsPerRod; b++) {
+            beads.push({
+                x: startX + b * (abacus.beadRadius * 2 + 6),
+                y: rodY,
+                color: beadColors[r % beadColors.length],
+                active: false
+            });
+        }
+
+        abacus.rods.push({
+            y: rodY,
+            x1: abacus.x + 18,
+            x2: abacus.x + abacus.width - 18,
+            beads
+        });
+    }
+
     let time = 0;
 
     function drawCavernBackground() {
@@ -166,6 +206,67 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function drawAbacus() {
+        const { x, y, width, height, beadRadius, rods } = abacus;
+
+        // Outer frame backing
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 20, 24, 0.78)';
+        ctx.strokeStyle = '#1f4d3f';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.roundRect(x, y, width, height, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle inner bioluminescent rim
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x + 6, y + 6, width - 12, height - 12, 12);
+        ctx.stroke();
+
+        // Hyphae rods & spore beads
+        for (const rod of rods) {
+            // Glowing hyphae strand
+            ctx.strokeStyle = 'rgba(167, 243, 208, 0.35)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(rod.x1, rod.y);
+            ctx.lineTo(rod.x2, rod.y);
+            ctx.stroke();
+
+            // Spore beads
+            for (const bead of rod.beads) {
+                const glow = ctx.createRadialGradient(
+                    bead.x - 3, bead.y - 3, 2,
+                    bead.x, bead.y, beadRadius + 4
+                );
+                glow.addColorStop(0, '#ffffff');
+                glow.addColorStop(0.35, bead.color);
+                glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+                ctx.fillStyle = glow;
+                ctx.beginPath();
+                ctx.arc(bead.x, bead.y, beadRadius + 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = bead.color;
+                ctx.beginPath();
+                ctx.arc(bead.x, bead.y, beadRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Specular highlight
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+                ctx.beginPath();
+                ctx.arc(bead.x - 4, bead.y - 4, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        ctx.restore();
+    }
+
     function update() {
         updateSpores();
     }
@@ -177,6 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const m of mushrooms) {
             drawMushroom(m);
         }
+        drawAbacus();
         drawSpores();
     }
 
