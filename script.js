@@ -77,6 +77,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let dragStartX = 0;
     let beadStartX = 0;
     let hasDragged = false;
+    let selectedRodIndex = 0;
+    let selectedBeadIndex = 0;
 
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
@@ -250,7 +252,9 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.stroke();
 
             // Spore beads
-            for (const bead of rod.beads) {
+            const rodIndex = rods.indexOf(rod);
+            for (let bIdx = 0; bIdx < rod.beads.length; bIdx++) {
+                const bead = rod.beads[bIdx];
                 const glow = ctx.createRadialGradient(
                     bead.x - 3, bead.y - 3, 2,
                     bead.x, bead.y, beadRadius + 4
@@ -282,6 +286,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     ctx.beginPath();
                     ctx.arc(bead.x, bead.y, beadRadius + 3, 0, Math.PI * 2);
                     ctx.stroke();
+                }
+
+                // Keyboard selection ring
+                if (rodIndex === selectedRodIndex && bIdx === selectedBeadIndex) {
+                    ctx.save();
+                    ctx.setLineDash([4, 3]);
+                    ctx.strokeStyle = '#fde047';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(bead.x, bead.y, beadRadius + 6, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
                 }
             }
             // Rod counter badge
@@ -431,6 +447,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }, { passive: false });
 
     canvas.addEventListener('touchend', releaseBead);
+
+    // Keyboard controls for bead selection and movement
+    document.addEventListener('keydown', (event) => {
+        const key = event.key;
+
+        if (key === 'ArrowUp' || key === 'w' || key === 'W') {
+            event.preventDefault();
+            selectedRodIndex = (selectedRodIndex - 1 + abacus.rodCount) % abacus.rodCount;
+        } else if (key === 'ArrowDown' || key === 's' || key === 'S') {
+            event.preventDefault();
+            selectedRodIndex = (selectedRodIndex + 1) % abacus.rodCount;
+        } else if (key === 'ArrowLeft' || key === 'a' || key === 'A') {
+            event.preventDefault();
+            selectedBeadIndex = (selectedBeadIndex - 1 + abacus.beadsPerRod) % abacus.beadsPerRod;
+        } else if (key === 'ArrowRight' || key === 'd' || key === 'D') {
+            event.preventDefault();
+            selectedBeadIndex = (selectedBeadIndex + 1) % abacus.beadsPerRod;
+        } else if (key === ' ' || key === 'Enter') {
+            event.preventDefault();
+            const bead = abacus.rods[selectedRodIndex].beads[selectedBeadIndex];
+            bead.active = !bead.active;
+            bead.targetX = bead.active ? bead.activeX : bead.restX;
+        } else if (key === 'r' || key === 'R') {
+            for (const rod of abacus.rods) {
+                for (const bead of rod.beads) {
+                    bead.active = false;
+                    bead.targetX = bead.restX;
+                }
+            }
+        }
+    });
 
     function update() {
         updateSpores();
