@@ -340,6 +340,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         ctx.restore();
 
+        // Split-lane divider between upper lane (Rods 1-2) and lower lane (Rods 3-5)
+        const splitY = (rods[1].y + rods[2].y) / 2;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(x + 14, splitY);
+        ctx.lineTo(x + width - 14, splitY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(167, 243, 208, 0.5)';
+        ctx.font = 'bold 10px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('LANE A', x + 16, rods[0].y - 18);
+        ctx.fillText('LANE B', x + 16, splitY + 12);
+        ctx.restore();
+
         // Hyphae rods & spore beads
         for (const rod of rods) {
             // Glowing hyphae strand
