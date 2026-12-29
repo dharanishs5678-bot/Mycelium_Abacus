@@ -116,7 +116,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Periodic EMP pulse obstacle
     const EMP_INTERVAL = 9;
-    let empCooldown = EMP_INTERVAL;
+    function getEmpInterval() {
+        return currentLevel >= 2 ? 6 : EMP_INTERVAL;
+    }
+    let empCooldown = getEmpInterval();
     let empWave = { active: false, radius: 0, maxRadius: 520, alpha: 0 };
     let lastUsedBead = null;
 
@@ -841,7 +844,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (bead.active) activeBeads.push(bead);
             }
         }
-        for (let i = 0; i < 2 && activeBeads.length > 0; i++) {
+        const scrambleCount = currentLevel >= 2 ? 3 : 2;
+        for (let i = 0; i < scrambleCount && activeBeads.length > 0; i++) {
             const idx = Math.floor(Math.random() * activeBeads.length);
             const [bead] = activeBeads.splice(idx, 1);
             bead.active = false;
@@ -850,7 +854,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Temporarily lock the most recently used bead switch
         if (lastUsedBead) {
-            lastUsedBead.lockedTimer = 5;
+            lastUsedBead.lockedTimer = currentLevel >= 2 ? 6 : 5;
         }
     }
 
@@ -883,7 +887,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 empCooldown -= dt;
                 if (empCooldown <= 0) {
-                    empCooldown = EMP_INTERVAL;
+                    empCooldown = getEmpInterval();
                     triggerEmpPulse();
                 }
             }
