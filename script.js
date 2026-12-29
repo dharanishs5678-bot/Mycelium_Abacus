@@ -98,9 +98,10 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         {
             number: 2,
-            title: 'Dual-Target Puzzle — Match Columns & Total (40)',
+            title: 'Dual-Target Balancing — Balance Lane A (15) & Lane B (25)',
             targetColumnSums: [3, 6, 9, 12, 10],
-            targetTotal: 40
+            targetTotal: 40,
+            laneTargets: { laneA: 15, laneB: 25 }
         }
     ];
     let currentLevel = 1;
@@ -272,6 +273,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return sums;
     }
 
+    function getLaneSums() {
+        let laneA = 0;
+        let laneB = 0;
+        abacus.rods.forEach((rod, idx) => {
+            const rodSum = rod.beads.filter((b) => b.active).reduce((s, b) => s + b.value, 0);
+            if (idx < 2) laneA += rodSum;
+            else laneB += rodSum;
+        });
+        return { laneA, laneB };
+    }
+
     function validatePuzzle(columnSums) {
         const columnStates = columnSums.map((sum, idx) => {
             const target = targetColumnSums[idx];
@@ -281,11 +293,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const matchedCount = columnStates.filter((state) => state === 'match').length;
         const totalValue = columnSums.reduce((a, b) => a + b, 0);
         const totalMatched = targetTotal === null || totalValue === targetTotal;
+        const laneTargets = levels[currentLevel - 1].laneTargets;
+        const laneSums = getLaneSums();
+        const lanesMatched = !laneTargets || (laneSums.laneA === laneTargets.laneA && laneSums.laneB === laneTargets.laneB);
         return {
-            isSolved: matchedCount === targetColumnSums.length && totalMatched,
+            isSolved: matchedCount === targetColumnSums.length && totalMatched && lanesMatched,
             matchedCount,
             totalColumns: targetColumnSums.length,
             totalMatched,
+            lanesMatched,
+            laneSums,
             columnStates
         };
     }
@@ -352,11 +369,20 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.stroke();
         ctx.setLineDash([]);
 
+        const laneTargets = levels[currentLevel - 1].laneTargets;
         ctx.fillStyle = 'rgba(167, 243, 208, 0.5)';
         ctx.font = 'bold 10px system-ui, sans-serif';
         ctx.textAlign = 'left';
-        ctx.fillText('LANE A', x + 16, rods[0].y - 18);
-        ctx.fillText('LANE B', x + 16, splitY + 12);
+        ctx.fillText(
+            laneTargets ? `LANE A: ${validation.laneSums.laneA}/${laneTargets.laneA}` : 'LANE A',
+            x + 16,
+            rods[0].y - 18
+        );
+        ctx.fillText(
+            laneTargets ? `LANE B: ${validation.laneSums.laneB}/${laneTargets.laneB}` : 'LANE B',
+            x + 16,
+            splitY + 12
+        );
         ctx.restore();
 
         // Hyphae rods & spore beads
