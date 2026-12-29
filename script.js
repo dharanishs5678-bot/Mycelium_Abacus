@@ -599,14 +599,31 @@ document.addEventListener('DOMContentLoaded', () => {
         canvas.style.cursor = hoveredBead ? 'grab' : 'default';
     }
 
+    function isPathBlocked(rod, targetX) {
+        if (!rod.deadEnd) return false;
+        const maxAllowedX = rod.deadEnd.x - rod.deadEnd.radius - abacus.beadRadius;
+        return targetX > maxAllowedX;
+    }
+
     function releaseBead() {
         if (!draggedBead) return;
 
         if (hasDragged) {
             const midX = (draggedBead.restX + draggedBead.activeX) / 2;
-            draggedBead.active = draggedBead.x >= midX;
+            const wantsActive = draggedBead.x >= midX;
+            if (wantsActive && isPathBlocked(draggedRod, draggedBead.activeX)) {
+                draggedBead.active = false;
+                draggedRod.boundaryFlash = { side: 'right', timer: 12 };
+            } else {
+                draggedBead.active = wantsActive;
+            }
         } else {
-            draggedBead.active = !draggedBead.active;
+            const wantsActive = !draggedBead.active;
+            if (wantsActive && isPathBlocked(draggedRod, draggedBead.activeX)) {
+                draggedRod.boundaryFlash = { side: 'right', timer: 12 };
+            } else {
+                draggedBead.active = wantsActive;
+            }
         }
 
         draggedBead.targetX = draggedBead.active ? draggedBead.activeX : draggedBead.restX;
@@ -671,9 +688,15 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (key === ' ' || key === 'Enter') {
             event.preventDefault();
             if (isLedgeLocked) return;
-            const bead = abacus.rods[selectedRodIndex].beads[selectedBeadIndex];
+            const rod = abacus.rods[selectedRodIndex];
+            const bead = rod.beads[selectedBeadIndex];
             if (bead.lockedTimer > 0) return;
-            bead.active = !bead.active;
+            const wantsActive = !bead.active;
+            if (wantsActive && isPathBlocked(rod, bead.activeX)) {
+                rod.boundaryFlash = { side: 'right', timer: 12 };
+                return;
+            }
+            bead.active = wantsActive;
             bead.targetX = bead.active ? bead.activeX : bead.restX;
             lastUsedBead = bead;
         } else if (key === 'r' || key === 'R') {
