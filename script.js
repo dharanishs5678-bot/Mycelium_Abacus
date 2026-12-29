@@ -89,6 +89,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedBeadIndex = 0;
     const targetColumnSums = [2, 4, 6, 8, 5];
 
+    // Level & progression state
+    let currentLevel = 1;
+
     // Ledge timer system (tighter time limit)
     const LEDGE_DURATION = 35;
     let ledgeTimer = LEDGE_DURATION;
@@ -500,12 +503,31 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.textAlign = 'left';
         ctx.fillText(`EMP Pulse: ${Math.ceil(empCooldown)}s`, barX, barY - 8);
 
+        // Level title & tutorial hint
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 14px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Level ${currentLevel}: Tutorial Puzzle — Match Column Targets`, x + width / 2, 24);
+
         // Locked overlay when timer expires
         if (isLedgeLocked) {
             ctx.fillStyle = 'rgba(127, 29, 29, 0.32)';
             ctx.beginPath();
             ctx.roundRect(x, y, width, height, 16);
             ctx.fill();
+        } else if (validation.isSolved) {
+            ctx.fillStyle = 'rgba(6, 78, 59, 0.45)';
+            ctx.beginPath();
+            ctx.roundRect(x, y, width, height, 16);
+            ctx.fill();
+
+            ctx.fillStyle = '#34d399';
+            ctx.font = 'bold 20px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Level ${currentLevel} Complete!`, x + width / 2, y + height / 2 - 10);
+            ctx.fillStyle = '#d1fae5';
+            ctx.font = '13px system-ui, sans-serif';
+            ctx.fillText('Press R to Replay', x + width / 2, y + height / 2 + 16);
         }
 
         ctx.restore();
