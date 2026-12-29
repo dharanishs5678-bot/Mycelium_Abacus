@@ -236,6 +236,21 @@ document.addEventListener('DOMContentLoaded', () => {
         return sums;
     }
 
+    function validatePuzzle(columnSums) {
+        const columnStates = columnSums.map((sum, idx) => {
+            const target = targetColumnSums[idx];
+            if (sum === target) return 'match';
+            return sum > target ? 'over' : 'under';
+        });
+        const matchedCount = columnStates.filter((state) => state === 'match').length;
+        return {
+            isSolved: matchedCount === targetColumnSums.length,
+            matchedCount,
+            totalColumns: targetColumnSums.length,
+            columnStates
+        };
+    }
+
     function drawAbacus() {
         const { x, y, width, height, beadRadius, rods } = abacus;
 
@@ -258,6 +273,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Column alignment guides, labels, and column sums
         const columnSums = getColumnSums();
+        const validation = validatePuzzle(columnSums);
         ctx.save();
         ctx.setLineDash([3, 5]);
         ctx.strokeStyle = 'rgba(94, 234, 212, 0.12)';
@@ -384,18 +400,19 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillText(String(rodValue), badgeX, rod.y + 1);
         }
 
-        // Total value & puzzle status at bottom of abacus frame
+        // Total value & puzzle validation status
         const totalValue = rods.reduce(
             (sum, rod) => sum + rod.beads.filter((b) => b.active).reduce((s, b) => s + b.value, 0),
             0
         );
-        const allMatched = columnSums.every((sum, idx) => sum === targetColumnSums[idx]);
-        ctx.fillStyle = allMatched ? '#34d399' : '#a7f3d0';
+        ctx.fillStyle = validation.isSolved ? '#34d399' : '#a7f3d0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(
-            allMatched ? `Total Value: ${totalValue} — Grove Balanced!` : `Total Value: ${totalValue}`,
+            validation.isSolved
+                ? `Puzzle Solved! All ${validation.totalColumns} Columns Validated (Total: ${totalValue})`
+                : `Columns Validated: ${validation.matchedCount}/${validation.totalColumns}  |  Total Value: ${totalValue}`,
             x + width / 2,
             y + height - 14
         );
