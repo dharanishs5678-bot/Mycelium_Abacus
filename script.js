@@ -839,19 +839,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         } else if (key === 'r' || key === 'R') {
-            ledgeTimer = LEDGE_DURATION;
-            isLedgeLocked = false;
-            empCooldown = getEmpInterval();
-            empWave.active = false;
-            lastUsedBead = null;
-            awardedColumns.fill(false);
-            levelBonusAwarded = false;
-            for (const rod of abacus.rods) {
-                for (const bead of rod.beads) {
-                    bead.active = false;
-                    bead.targetX = bead.restX;
-                    bead.lockedTimer = 0;
-                }
+            if (event.shiftKey) {
+                restartGame();
+            } else {
+                replayLevel();
             }
         } else if (key === 'l' || key === 'L') {
             for (const rod of abacus.rods) {
@@ -861,6 +852,34 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
     });
+
+    function replayLevel() {
+        ledgeTimer = LEDGE_DURATION;
+        isLedgeLocked = false;
+        empCooldown = getEmpInterval();
+        empWave.active = false;
+        lastUsedBead = null;
+        awardedColumns.fill(false);
+        levelBonusAwarded = false;
+        for (const rod of abacus.rods) {
+            for (const bead of rod.beads) {
+                bead.active = false;
+                bead.targetX = bead.restX;
+                bead.lockedTimer = 0;
+            }
+        }
+    }
+
+    function restartGame() {
+        currentLevel = 1;
+        targetColumnSums = levels[0].targetColumnSums;
+        targetTotal = levels[0].targetTotal;
+        score = 0;
+        replayLevel();
+    }
+
+    document.getElementById('replayBtn').addEventListener('click', replayLevel);
+    document.getElementById('restartBtn').addEventListener('click', restartGame);
 
     function triggerEmpPulse() {
         empWave = { active: true, radius: 10, maxRadius: 520, alpha: 0.9 };
