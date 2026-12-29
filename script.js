@@ -65,6 +65,7 @@ document.addEventListener('DOMContentLoaded', () => {
             y: rodY,
             x1: abacus.x + 18,
             x2: abacus.x + abacus.width - 54,
+            boundaryFlash: { side: null, timer: 0 },
             beads
         });
     }
@@ -251,6 +252,19 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.lineTo(rod.x2, rod.y);
             ctx.stroke();
 
+            // Path boundary collision flash
+            if (rod.boundaryFlash.timer > 0) {
+                const flashX = rod.boundaryFlash.side === 'left' ? rod.x1 : rod.x2;
+                ctx.save();
+                ctx.strokeStyle = `rgba(248, 113, 113, ${rod.boundaryFlash.timer / 12})`;
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(flashX, rod.y - 16);
+                ctx.lineTo(flashX, rod.y + 16);
+                ctx.stroke();
+                ctx.restore();
+            }
+
             // Spore beads
             const rodIndex = rods.indexOf(rod);
             for (let bIdx = 0; bIdx < rod.beads.length; bIdx++) {
@@ -334,10 +348,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function updateBeads() {
         for (const rod of abacus.rods) {
+            if (rod.boundaryFlash.timer > 0) {
+                rod.boundaryFlash.timer -= 1;
+            }
+            const leftBound = rod.x1 + abacus.beadRadius;
+            const rightBound = rod.x2 - abacus.beadRadius;
+
             for (const bead of rod.beads) {
                 if (bead !== draggedBead) {
                     bead.x += (bead.targetX - bead.x) * 0.2;
                 }
+                bead.x = Math.max(leftBound, Math.min(rightBound, bead.x));
             }
         }
     }
@@ -384,10 +405,19 @@ document.addEventListener('DOMContentLoaded', () => {
             const minGap = abacus.beadRadius * 2 + 4;
             const prevBead = draggedRod.beads[draggedIndex - 1];
             const nextBead = draggedRod.beads[draggedIndex + 1];
-            const minX = prevBead ? prevBead.x + minGap : draggedBead.restX;
-            const maxX = nextBead ? nextBead.x - minGap : draggedBead.activeX;
+            const leftBound = draggedRod.x1 + abacus.beadRadius;
+            const rightBound = draggedRod.x2 - abacus.beadRadius;
+            const minX = prevBead ? prevBead.x + minGap : leftBound;
+            const maxX = nextBead ? nextBead.x - minGap : rightBound;
 
-            draggedBead.x = Math.max(minX, Math.min(maxX, beadStartX + dx));
+            const desiredX = beadStartX + dx;
+            if (desiredX <= leftBound) {
+                draggedRod.boundaryFlash = { side: 'left', timer: 12 };
+            } else if (desiredX >= rightBound) {
+                draggedRod.boundaryFlash = { side: 'right', timer: 12 };
+            }
+
+            draggedBead.x = Math.max(minX, Math.min(maxX, desiredX));
             return;
         }
 
