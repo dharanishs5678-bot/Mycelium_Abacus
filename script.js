@@ -81,6 +81,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let hasDragged = false;
     let selectedRodIndex = 0;
     let selectedBeadIndex = 0;
+    const targetColumnSums = [2, 4, 6, 8, 5];
 
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
@@ -273,10 +274,14 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.textAlign = 'center';
             ctx.fillText(`C${b + 1}`, colX, y + 18);
 
-            // Column sum below each column
-            ctx.fillStyle = columnSums[b] > 0 ? '#5eead4' : 'rgba(156, 163, 175, 0.6)';
+            // Current / Target sum below each column
+            const current = columnSums[b];
+            const target = targetColumnSums[b];
+            const isMatch = current === target;
+            const isOver = current > target;
+            ctx.fillStyle = isMatch ? '#34d399' : isOver ? '#f87171' : 'rgba(209, 250, 229, 0.75)';
             ctx.font = 'bold 11px system-ui, sans-serif';
-            ctx.fillText(`Σ${columnSums[b]}`, colX, y + height - 30);
+            ctx.fillText(`${current}/${target}`, colX, y + height - 30);
         }
         ctx.restore();
 
@@ -379,16 +384,21 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillText(String(rodValue), badgeX, rod.y + 1);
         }
 
-        // Total value at bottom of abacus frame
+        // Total value & puzzle status at bottom of abacus frame
         const totalValue = rods.reduce(
             (sum, rod) => sum + rod.beads.filter((b) => b.active).reduce((s, b) => s + b.value, 0),
             0
         );
-        ctx.fillStyle = '#a7f3d0';
+        const allMatched = columnSums.every((sum, idx) => sum === targetColumnSums[idx]);
+        ctx.fillStyle = allMatched ? '#34d399' : '#a7f3d0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`Total Value: ${totalValue}`, x + width / 2, y + height - 16);
+        ctx.fillText(
+            allMatched ? `Total Value: ${totalValue} — Grove Balanced!` : `Total Value: ${totalValue}`,
+            x + width / 2,
+            y + height - 14
+        );
 
         ctx.restore();
     }
