@@ -56,6 +56,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 restX,
                 activeX,
                 y: rodY,
+                value: b + 1,
                 color: beadPalette[(r + b) % beadPalette.length],
                 active: false
             });
@@ -312,6 +313,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 ctx.arc(bead.x - 4, bead.y - 4, 3.5, 0, Math.PI * 2);
                 ctx.fill();
 
+                // Bead numerical value
+                ctx.fillStyle = '#0f172a';
+                ctx.font = 'bold 12px system-ui, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(String(bead.value), bead.x, bead.y + 1);
+
                 // Hover / drag ring
                 if (bead === hoveredBead || bead === draggedBead) {
                     ctx.strokeStyle = '#ffffff';
@@ -333,34 +341,36 @@ document.addEventListener('DOMContentLoaded', () => {
                     ctx.restore();
                 }
             }
-            // Rod counter badge
-            const rodCount = rod.beads.filter((b) => b.active).length;
+            // Rod value sum badge
+            const rodValue = rod.beads
+                .filter((b) => b.active)
+                .reduce((sum, b) => sum + b.value, 0);
             const badgeX = abacus.x + abacus.width - 30;
-            ctx.fillStyle = rodCount > 0 ? 'rgba(45, 212, 191, 0.2)' : 'rgba(255, 255, 255, 0.06)';
-            ctx.strokeStyle = rodCount > 0 ? '#2dd4bf' : 'rgba(255, 255, 255, 0.18)';
+            ctx.fillStyle = rodValue > 0 ? 'rgba(45, 212, 191, 0.2)' : 'rgba(255, 255, 255, 0.06)';
+            ctx.strokeStyle = rodValue > 0 ? '#2dd4bf' : 'rgba(255, 255, 255, 0.18)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.arc(badgeX, rod.y, 13, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = rodCount > 0 ? '#5eead4' : '#9ca3af';
+            ctx.fillStyle = rodValue > 0 ? '#5eead4' : '#9ca3af';
             ctx.font = 'bold 13px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText(String(rodCount), badgeX, rod.y + 1);
+            ctx.fillText(String(rodValue), badgeX, rod.y + 1);
         }
 
-        // Total counter at bottom of abacus frame
-        const totalCount = rods.reduce(
-            (sum, rod) => sum + rod.beads.filter((b) => b.active).length,
+        // Total value at bottom of abacus frame
+        const totalValue = rods.reduce(
+            (sum, rod) => sum + rod.beads.filter((b) => b.active).reduce((s, b) => s + b.value, 0),
             0
         );
         ctx.fillStyle = '#a7f3d0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`Total Spores: ${totalCount}`, x + width / 2, y + height - 16);
+        ctx.fillText(`Total Value: ${totalValue}`, x + width / 2, y + height - 16);
 
         ctx.restore();
     }
