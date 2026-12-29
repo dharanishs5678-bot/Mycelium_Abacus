@@ -89,14 +89,14 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedBeadIndex = 0;
     const targetColumnSums = [2, 4, 6, 8, 5];
 
-    // Ledge timer system
-    const LEDGE_DURATION = 60;
+    // Ledge timer system (tighter time limit)
+    const LEDGE_DURATION = 35;
     let ledgeTimer = LEDGE_DURATION;
     let isLedgeLocked = false;
     let lastTimestamp = performance.now();
 
     // Periodic EMP pulse obstacle
-    const EMP_INTERVAL = 12;
+    const EMP_INTERVAL = 9;
     let empCooldown = EMP_INTERVAL;
     let empWave = { active: false, radius: 0, maxRadius: 520, alpha: 0 };
     let lastUsedBead = null;
@@ -482,16 +482,16 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.roundRect(barX, barY, barWidth, barHeight, 5);
         ctx.fill();
 
-        ctx.fillStyle = isLedgeLocked ? '#ef4444' : ratio < 0.25 ? '#f59e0b' : '#2dd4bf';
+        ctx.fillStyle = isLedgeLocked ? '#ef4444' : ledgeTimer <= 10 ? '#ef4444' : ratio < 0.35 ? '#f59e0b' : '#2dd4bf';
         ctx.beginPath();
         ctx.roundRect(barX, barY, barWidth * ratio, barHeight, 5);
         ctx.fill();
 
-        ctx.fillStyle = isLedgeLocked ? '#fca5a5' : '#d1fae5';
+        ctx.fillStyle = isLedgeLocked ? '#fca5a5' : ledgeTimer <= 10 ? '#fca5a5' : '#d1fae5';
         ctx.font = 'bold 12px system-ui, sans-serif';
         ctx.textAlign = 'right';
         ctx.fillText(
-            isLedgeLocked ? 'LEDGE LOCKED (Press R to Reset)' : `Ledge Timer: ${Math.ceil(ledgeTimer)}s`,
+            isLedgeLocked ? 'TIME EXPIRED — LOCKED (Press R)' : `Time Left: ${Math.ceil(ledgeTimer)}s`,
             barX + barWidth,
             barY - 8
         );
