@@ -58,7 +58,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 y: rodY,
                 value: b + 1,
                 color: beadPalette[(r + b) % beadPalette.length],
-                active: false
+                active: false,
+                lockedTimer: 0
             });
         }
 
@@ -93,6 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const EMP_INTERVAL = 12;
     let empCooldown = EMP_INTERVAL;
     let empWave = { active: false, radius: 0, maxRadius: 520, alpha: 0 };
+    let lastUsedBead = null;
 
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
@@ -390,6 +392,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     ctx.stroke();
                     ctx.restore();
                 }
+
+                // Temporary EMP switch-lock ring
+                if (bead.lockedTimer > 0) {
+                    ctx.save();
+                    ctx.strokeStyle = '#ef4444';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(bead.x, bead.y, beadRadius + 4, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
             }
             // Rod value sum badge
             const rodValue = rod.beads
@@ -469,7 +482,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.restore();
     }
 
-    function updateBeads() {
+    function updateBeads(dt) {
         for (const rod of abacus.rods) {
             if (rod.boundaryFlash.timer > 0) {
                 rod.boundaryFlash.timer -= 1;
@@ -478,6 +491,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const rightBound = rod.x2 - abacus.beadRadius;
 
             for (const bead of rod.beads) {
+                if (bead.lockedTimer > 0) {
+                    bead.lockedTimer = Math.max(0, bead.lockedTimer - dt);
+                }
                 if (bead !== draggedBead) {
                     bead.x += (bead.targetX - bead.x) * 0.2;
                 }
@@ -509,7 +525,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function startDrag(x, y) {
         if (isLedgeLocked) return;
         const hit = findBeadAt(x, y);
-        if (hit) {
+        if (hit && hit.bead.lockedTimer <= 0) {
             draggedBead = hit.bead;
             draggedRod = hit.rod;
             draggedIndex = hit.index;
@@ -561,6 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         draggedBead.targetX = draggedBead.active ? draggedBead.activeX : draggedBead.restX;
+        lastUsedBead = draggedBead;
         draggedBead = null;
         draggedRod = null;
         draggedIndex = -1;
@@ -622,17 +639,21 @@ document.addEventListener('DOMContentLoaded', () => {
             event.preventDefault();
             if (isLedgeLocked) return;
             const bead = abacus.rods[selectedRodIndex].beads[selectedBeadIndex];
+            if (bead.lockedTimer > 0) return;
             bead.active = !bead.active;
             bead.targetX = bead.active ? bead.activeX : bead.restX;
+            lastUsedBead = bead;
         } else if (key === 'r' || key === 'R') {
             ledgeTimer = LEDGE_DURATION;
             isLedgeLocked = false;
             empCooldown = EMP_INTERVAL;
             empWave.active = false;
+            lastUsedBead = null;
             for (const rod of abacus.rods) {
                 for (const bead of rod.beads) {
                     bead.active = false;
                     bead.targetX = bead.restX;
+                    bead.lockedTimer = 0;
                 }
             }
         } else if (key === 'l' || key === 'L') {
@@ -659,6 +680,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const [bead] = activeBeads.splice(idx, 1);
             bead.active = false;
             bead.targetX = bead.restX;
+        }
+
+        // Temporarily lock the most recently used bead switch
+        if (lastUsedBead) {
+            lastUsedBead.lockedTimer = 5;
         }
     }
 
@@ -706,7 +732,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         updateSpores();
-        updateBeads();
+        updateBeads(dt);
     }
 
     function render() {
