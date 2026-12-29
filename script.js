@@ -83,6 +83,12 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedBeadIndex = 0;
     const targetColumnSums = [2, 4, 6, 8, 5];
 
+    // Ledge timer system
+    const LEDGE_DURATION = 60;
+    let ledgeTimer = LEDGE_DURATION;
+    let isLedgeLocked = false;
+    let lastTimestamp = performance.now();
+
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
         const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -417,6 +423,40 @@ document.addEventListener('DOMContentLoaded', () => {
             y + height - 14
         );
 
+        // Ledge timer bar above the abacus
+        const barWidth = width;
+        const barHeight = 10;
+        const barX = x;
+        const barY = y - 24;
+        const ratio = Math.max(0, ledgeTimer / LEDGE_DURATION);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barWidth, barHeight, 5);
+        ctx.fill();
+
+        ctx.fillStyle = isLedgeLocked ? '#ef4444' : ratio < 0.25 ? '#f59e0b' : '#2dd4bf';
+        ctx.beginPath();
+        ctx.roundRect(barX, barY, barWidth * ratio, barHeight, 5);
+        ctx.fill();
+
+        ctx.fillStyle = isLedgeLocked ? '#fca5a5' : '#d1fae5';
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(
+            isLedgeLocked ? 'LEDGE LOCKED (Press R to Reset)' : `Ledge Timer: ${Math.ceil(ledgeTimer)}s`,
+            barX + barWidth,
+            barY - 8
+        );
+
+        // Locked overlay when timer expires
+        if (isLedgeLocked) {
+            ctx.fillStyle = 'rgba(127, 29, 29, 0.32)';
+            ctx.beginPath();
+            ctx.roundRect(x, y, width, height, 16);
+            ctx.fill();
+        }
+
         ctx.restore();
     }
 
@@ -458,6 +498,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function startDrag(x, y) {
+        if (isLedgeLocked) return;
         const hit = findBeadAt(x, y);
         if (hit) {
             draggedBead = hit.bead;
@@ -570,10 +611,13 @@ document.addEventListener('DOMContentLoaded', () => {
             selectedBeadIndex = (selectedBeadIndex + 1) % abacus.beadsPerRod;
         } else if (key === ' ' || key === 'Enter') {
             event.preventDefault();
+            if (isLedgeLocked) return;
             const bead = abacus.rods[selectedRodIndex].beads[selectedBeadIndex];
             bead.active = !bead.active;
             bead.targetX = bead.active ? bead.activeX : bead.restX;
         } else if (key === 'r' || key === 'R') {
+            ledgeTimer = LEDGE_DURATION;
+            isLedgeLocked = false;
             for (const rod of abacus.rods) {
                 for (const bead of rod.beads) {
                     bead.active = false;
@@ -589,7 +633,21 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    function update() {
+    function update(now) {
+        const dt = Math.min(0.1, (now - lastTimestamp) / 1000);
+        lastTimestamp = now;
+
+        if (!isLedgeLocked) {
+            const validation = validatePuzzle(getColumnSums());
+            if (!validation.isSolved) {
+                ledgeTimer = Math.max(0, ledgeTimer - dt);
+                if (ledgeTimer === 0) {
+                    isLedgeLocked = true;
+                    draggedBead = null;
+                }
+            }
+        }
+
         updateSpores();
         updateBeads();
     }
@@ -605,8 +663,8 @@ document.addEventListener('DOMContentLoaded', () => {
         drawSpores();
     }
 
-    function gameLoop() {
-        update();
+    function gameLoop(now) {
+        update(now);
         render();
         requestAnimationFrame(gameLoop);
     }
