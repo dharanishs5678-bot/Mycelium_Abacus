@@ -223,6 +223,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function getColumnSums() {
+        const sums = Array(abacus.beadsPerRod).fill(0);
+        for (const rod of abacus.rods) {
+            for (let b = 0; b < rod.beads.length; b++) {
+                if (rod.beads[b].active) {
+                    sums[b] += rod.beads[b].value;
+                }
+            }
+        }
+        return sums;
+    }
+
     function drawAbacus() {
         const { x, y, width, height, beadRadius, rods } = abacus;
 
@@ -243,7 +255,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.roundRect(x + 6, y + 6, width - 12, height - 12, 12);
         ctx.stroke();
 
-        // Column alignment guides (resting & active columns)
+        // Column alignment guides, labels, and column sums
+        const columnSums = getColumnSums();
         ctx.save();
         ctx.setLineDash([3, 5]);
         ctx.strokeStyle = 'rgba(94, 234, 212, 0.12)';
@@ -252,13 +265,18 @@ document.addEventListener('DOMContentLoaded', () => {
             const colX = rods[0].beads[b].restX;
             ctx.beginPath();
             ctx.moveTo(colX, y + 24);
-            ctx.lineTo(colX, y + height - 28);
+            ctx.lineTo(colX, y + height - 38);
             ctx.stroke();
 
             ctx.fillStyle = 'rgba(167, 243, 208, 0.45)';
             ctx.font = '11px system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.fillText(`C${b + 1}`, colX, y + 18);
+
+            // Column sum below each column
+            ctx.fillStyle = columnSums[b] > 0 ? '#5eead4' : 'rgba(156, 163, 175, 0.6)';
+            ctx.font = 'bold 11px system-ui, sans-serif';
+            ctx.fillText(`Σ${columnSums[b]}`, colX, y + height - 30);
         }
         ctx.restore();
 
