@@ -242,6 +242,25 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.roundRect(x + 6, y + 6, width - 12, height - 12, 12);
         ctx.stroke();
 
+        // Column alignment guides (resting & active columns)
+        ctx.save();
+        ctx.setLineDash([3, 5]);
+        ctx.strokeStyle = 'rgba(94, 234, 212, 0.12)';
+        ctx.lineWidth = 1;
+        for (let b = 0; b < abacus.beadsPerRod; b++) {
+            const colX = rods[0].beads[b].restX;
+            ctx.beginPath();
+            ctx.moveTo(colX, y + 24);
+            ctx.lineTo(colX, y + height - 28);
+            ctx.stroke();
+
+            ctx.fillStyle = 'rgba(167, 243, 208, 0.45)';
+            ctx.font = '11px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`C${b + 1}`, colX, y + 18);
+        }
+        ctx.restore();
+
         // Hyphae rods & spore beads
         for (const rod of rods) {
             // Glowing hyphae strand
@@ -504,6 +523,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 for (const bead of rod.beads) {
                     bead.active = false;
                     bead.targetX = bead.restX;
+                }
+            }
+        } else if (key === 'l' || key === 'L') {
+            for (const rod of abacus.rods) {
+                for (const bead of rod.beads) {
+                    bead.targetX = bead.active ? bead.activeX : bead.restX;
                 }
             }
         }
