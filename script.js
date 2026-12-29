@@ -72,6 +72,8 @@ document.addEventListener('DOMContentLoaded', () => {
     let time = 0;
     let hoveredBead = null;
     let draggedBead = null;
+    let draggedRod = null;
+    let draggedIndex = -1;
     let dragStartX = 0;
     let beadStartX = 0;
     let hasDragged = false;
@@ -334,44 +336,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function findBeadAt(x, y) {
         for (const rod of abacus.rods) {
-            for (const bead of rod.beads) {
+            for (let i = 0; i < rod.beads.length; i++) {
+                const bead = rod.beads[i];
                 if (Math.hypot(x - bead.x, y - bead.y) <= abacus.beadRadius + 4) {
-                    return bead;
+                    return { bead, rod, index: i };
                 }
             }
         }
         return null;
     }
 
-    canvas.addEventListener('mousedown', (event) => {
-        const { x, y } = getCanvasCoords(event);
-        const bead = findBeadAt(x, y);
-        if (bead) {
-            draggedBead = bead;
+    function startDrag(x, y) {
+        const hit = findBeadAt(x, y);
+        if (hit) {
+            draggedBead = hit.bead;
+            draggedRod = hit.rod;
+            draggedIndex = hit.index;
             dragStartX = x;
-            beadStartX = bead.x;
+            beadStartX = draggedBead.x;
             hasDragged = false;
             canvas.style.cursor = 'grabbing';
         }
-    });
+    }
 
-    canvas.addEventListener('mousemove', (event) => {
-        const { x, y } = getCanvasCoords(event);
-
-        if (draggedBead) {
+    function moveDrag(x, y) {
+        if (draggedBead && draggedRod) {
             const dx = x - dragStartX;
             if (Math.abs(dx) > 4) {
                 hasDragged = true;
             }
-            const minX = Math.min(draggedBead.restX, draggedBead.activeX);
-            const maxX = Math.max(draggedBead.restX, draggedBead.activeX);
+            const minGap = abacus.beadRadius * 2 + 4;
+            const prevBead = draggedRod.beads[draggedIndex - 1];
+            const nextBead = draggedRod.beads[draggedIndex + 1];
+            const minX = prevBead ? prevBead.x + minGap : draggedBead.restX;
+            const maxX = nextBead ? nextBead.x - minGap : draggedBead.activeX;
+
             draggedBead.x = Math.max(minX, Math.min(maxX, beadStartX + dx));
             return;
         }
 
-        hoveredBead = findBeadAt(x, y);
+        const hit = findBeadAt(x, y);
+        hoveredBead = hit ? hit.bead : null;
         canvas.style.cursor = hoveredBead ? 'grab' : 'default';
-    });
+    }
 
     function releaseBead() {
         if (!draggedBead) return;
@@ -385,14 +392,45 @@ document.addEventListener('DOMContentLoaded', () => {
 
         draggedBead.targetX = draggedBead.active ? draggedBead.activeX : draggedBead.restX;
         draggedBead = null;
+        draggedRod = null;
+        draggedIndex = -1;
         canvas.style.cursor = hoveredBead ? 'grab' : 'default';
     }
+
+    canvas.addEventListener('mousedown', (event) => {
+        const { x, y } = getCanvasCoords(event);
+        startDrag(x, y);
+    });
+
+    canvas.addEventListener('mousemove', (event) => {
+        const { x, y } = getCanvasCoords(event);
+        moveDrag(x, y);
+    });
 
     canvas.addEventListener('mouseup', releaseBead);
     canvas.addEventListener('mouseleave', () => {
         hoveredBead = null;
         releaseBead();
     });
+
+    // Touch support for sliding beads along hyphae paths
+    canvas.addEventListener('touchstart', (event) => {
+        if (event.touches.length === 1) {
+            event.preventDefault();
+            const { x, y } = getCanvasCoords(event.touches[0]);
+            startDrag(x, y);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (event) => {
+        if (event.touches.length === 1) {
+            event.preventDefault();
+            const { x, y } = getCanvasCoords(event.touches[0]);
+            moveDrag(x, y);
+        }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', releaseBead);
 
     function update() {
         updateSpores();
