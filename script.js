@@ -89,6 +89,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let isLedgeLocked = false;
     let lastTimestamp = performance.now();
 
+    // Periodic EMP pulse obstacle
+    const EMP_INTERVAL = 12;
+    let empCooldown = EMP_INTERVAL;
+    let empWave = { active: false, radius: 0, maxRadius: 520, alpha: 0 };
+
     function drawCavernBackground() {
         // Deep subterranean sky/cavern gradient
         const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -449,6 +454,10 @@ document.addEventListener('DOMContentLoaded', () => {
             barY - 8
         );
 
+        ctx.fillStyle = empCooldown <= 3 ? '#38bdf8' : 'rgba(186, 230, 253, 0.8)';
+        ctx.textAlign = 'left';
+        ctx.fillText(`EMP Pulse: ${Math.ceil(empCooldown)}s`, barX, barY - 8);
+
         // Locked overlay when timer expires
         if (isLedgeLocked) {
             ctx.fillStyle = 'rgba(127, 29, 29, 0.32)';
@@ -618,6 +627,8 @@ document.addEventListener('DOMContentLoaded', () => {
         } else if (key === 'r' || key === 'R') {
             ledgeTimer = LEDGE_DURATION;
             isLedgeLocked = false;
+            empCooldown = EMP_INTERVAL;
+            empWave.active = false;
             for (const rod of abacus.rods) {
                 for (const bead of rod.beads) {
                     bead.active = false;
@@ -633,6 +644,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    function triggerEmpPulse() {
+        empWave = { active: true, radius: 10, maxRadius: 520, alpha: 0.9 };
+
+        // Scramble up to 2 active beads back to resting position
+        const activeBeads = [];
+        for (const rod of abacus.rods) {
+            for (const bead of rod.beads) {
+                if (bead.active) activeBeads.push(bead);
+            }
+        }
+        for (let i = 0; i < 2 && activeBeads.length > 0; i++) {
+            const idx = Math.floor(Math.random() * activeBeads.length);
+            const [bead] = activeBeads.splice(idx, 1);
+            bead.active = false;
+            bead.targetX = bead.restX;
+        }
+    }
+
+    function drawEmpWave() {
+        if (!empWave.active) return;
+        const cx = abacus.x + abacus.width / 2;
+        const cy = abacus.y + abacus.height / 2;
+
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${empWave.alpha})`;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, empWave.radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+    }
+
     function update(now) {
         const dt = Math.min(0.1, (now - lastTimestamp) / 1000);
         lastTimestamp = now;
@@ -645,6 +688,20 @@ document.addEventListener('DOMContentLoaded', () => {
                     isLedgeLocked = true;
                     draggedBead = null;
                 }
+
+                empCooldown -= dt;
+                if (empCooldown <= 0) {
+                    empCooldown = EMP_INTERVAL;
+                    triggerEmpPulse();
+                }
+            }
+        }
+
+        if (empWave.active) {
+            empWave.radius += 10;
+            empWave.alpha = Math.max(0, 1 - empWave.radius / empWave.maxRadius);
+            if (empWave.radius >= empWave.maxRadius) {
+                empWave.active = false;
             }
         }
 
@@ -660,6 +717,7 @@ document.addEventListener('DOMContentLoaded', () => {
             drawMushroom(m);
         }
         drawAbacus();
+        drawEmpWave();
         drawSpores();
     }
 
