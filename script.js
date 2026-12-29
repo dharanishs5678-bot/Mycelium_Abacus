@@ -87,10 +87,25 @@ document.addEventListener('DOMContentLoaded', () => {
     let hasDragged = false;
     let selectedRodIndex = 0;
     let selectedBeadIndex = 0;
-    const targetColumnSums = [2, 4, 6, 8, 5];
 
     // Level & progression state
+    const levels = [
+        {
+            number: 1,
+            title: 'Tutorial Puzzle — Match Column Targets',
+            targetColumnSums: [2, 4, 6, 8, 5],
+            targetTotal: null
+        },
+        {
+            number: 2,
+            title: 'Dual-Target Puzzle — Match Columns & Total (40)',
+            targetColumnSums: [3, 6, 9, 12, 10],
+            targetTotal: 40
+        }
+    ];
     let currentLevel = 1;
+    let targetColumnSums = levels[0].targetColumnSums;
+    let targetTotal = levels[0].targetTotal;
 
     // Ledge timer system (tighter time limit)
     const LEDGE_DURATION = 35;
@@ -264,10 +279,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return sum > target ? 'over' : 'under';
         });
         const matchedCount = columnStates.filter((state) => state === 'match').length;
+        const totalValue = columnSums.reduce((a, b) => a + b, 0);
+        const totalMatched = targetTotal === null || totalValue === targetTotal;
         return {
-            isSolved: matchedCount === targetColumnSums.length,
+            isSolved: matchedCount === targetColumnSums.length && totalMatched,
             matchedCount,
             totalColumns: targetColumnSums.length,
+            totalMatched,
             columnStates
         };
     }
@@ -504,10 +522,11 @@ document.addEventListener('DOMContentLoaded', () => {
         ctx.fillText(`EMP Pulse: ${Math.ceil(empCooldown)}s`, barX, barY - 8);
 
         // Level title & tutorial hint
+        const levelCfg = levels[currentLevel - 1];
         ctx.fillStyle = '#a7f3d0';
         ctx.font = 'bold 14px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`Level ${currentLevel}: Tutorial Puzzle — Match Column Targets`, x + width / 2, 24);
+        ctx.fillText(`Level ${currentLevel}: ${levelCfg.title}`, x + width / 2, 24);
 
         // Locked overlay when timer expires
         if (isLedgeLocked) {
@@ -527,7 +546,11 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.fillText(`Level ${currentLevel} Complete!`, x + width / 2, y + height / 2 - 10);
             ctx.fillStyle = '#d1fae5';
             ctx.font = '13px system-ui, sans-serif';
-            ctx.fillText('Press R to Replay', x + width / 2, y + height / 2 + 16);
+            ctx.fillText(
+                currentLevel < levels.length ? 'Press N for Level 2  |  R to Replay' : 'All Levels Complete! Press R to Replay',
+                x + width / 2,
+                y + height / 2 + 16
+            );
         }
 
         ctx.restore();
@@ -721,6 +744,26 @@ document.addEventListener('DOMContentLoaded', () => {
             bead.active = wantsActive;
             bead.targetX = bead.active ? bead.activeX : bead.restX;
             lastUsedBead = bead;
+        } else if (key === 'n' || key === 'N') {
+            const validation = validatePuzzle(getColumnSums());
+            if (validation.isSolved && currentLevel < levels.length) {
+                currentLevel += 1;
+                const cfg = levels[currentLevel - 1];
+                targetColumnSums = cfg.targetColumnSums;
+                targetTotal = cfg.targetTotal;
+                ledgeTimer = LEDGE_DURATION;
+                isLedgeLocked = false;
+                empCooldown = EMP_INTERVAL;
+                empWave.active = false;
+                lastUsedBead = null;
+                for (const rod of abacus.rods) {
+                    for (const bead of rod.beads) {
+                        bead.active = false;
+                        bead.targetX = bead.restX;
+                        bead.lockedTimer = 0;
+                    }
+                }
+            }
         } else if (key === 'r' || key === 'R') {
             ledgeTimer = LEDGE_DURATION;
             isLedgeLocked = false;
