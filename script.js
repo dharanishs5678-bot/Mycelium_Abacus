@@ -63,10 +63,15 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
+        const rodX1 = abacus.x + 18;
+        const rodX2 = abacus.x + abacus.width - 54;
+        const deadEnd = (r === 1 || r === 3) ? { x: rodX2 - 18, radius: 12 } : null;
+
         abacus.rods.push({
             y: rodY,
-            x1: abacus.x + 18,
-            x2: abacus.x + abacus.width - 54,
+            x1: rodX1,
+            x2: rodX2,
+            deadEnd,
             boundaryFlash: { side: null, timer: 0 },
             beads
         });
@@ -324,6 +329,30 @@ document.addEventListener('DOMContentLoaded', () => {
             ctx.lineTo(rod.x2, rod.y);
             ctx.stroke();
 
+            // Dormant spore dead-end obstacle
+            if (rod.deadEnd) {
+                const { x: dx, radius: dr } = rod.deadEnd;
+                ctx.save();
+                ctx.fillStyle = '#374151';
+                ctx.strokeStyle = '#9ca3af';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(dx, rod.y, dr, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Dormant X mark
+                ctx.strokeStyle = '#f87171';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(dx - 4, rod.y - 4);
+                ctx.lineTo(dx + 4, rod.y + 4);
+                ctx.moveTo(dx + 4, rod.y - 4);
+                ctx.lineTo(dx - 4, rod.y + 4);
+                ctx.stroke();
+                ctx.restore();
+            }
+
             // Path boundary collision flash
             if (rod.boundaryFlash.timer > 0) {
                 const flashX = rod.boundaryFlash.side === 'left' ? rod.x1 : rod.x2;
@@ -488,7 +517,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 rod.boundaryFlash.timer -= 1;
             }
             const leftBound = rod.x1 + abacus.beadRadius;
-            const rightBound = rod.x2 - abacus.beadRadius;
+            const rightBound = rod.deadEnd
+                ? rod.deadEnd.x - rod.deadEnd.radius - abacus.beadRadius
+                : rod.x2 - abacus.beadRadius;
 
             for (const bead of rod.beads) {
                 if (bead.lockedTimer > 0) {
@@ -546,7 +577,9 @@ document.addEventListener('DOMContentLoaded', () => {
             const prevBead = draggedRod.beads[draggedIndex - 1];
             const nextBead = draggedRod.beads[draggedIndex + 1];
             const leftBound = draggedRod.x1 + abacus.beadRadius;
-            const rightBound = draggedRod.x2 - abacus.beadRadius;
+            const rightBound = draggedRod.deadEnd
+                ? draggedRod.deadEnd.x - draggedRod.deadEnd.radius - abacus.beadRadius
+                : draggedRod.x2 - abacus.beadRadius;
             const minX = prevBead ? prevBead.x + minGap : leftBound;
             const maxX = nextBead ? nextBead.x - minGap : rightBound;
 
